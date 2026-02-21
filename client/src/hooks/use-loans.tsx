@@ -115,7 +115,18 @@ export function LoansProvider({ children }: { children: ReactNode }) {
   // Actions
   const createLedger = async () => {
     try {
-      // @ts-ignore - File System Access API types might be missing in some setups
+      console.log("Attempting to create ledger...");
+      // Check if the API is supported
+      if (!('showSaveFilePicker' in window)) {
+        toast({
+          title: "Not Supported",
+          description: "Your browser does not support the File System Access API. Please use a modern desktop browser like Chrome or Edge.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // @ts-ignore
       const handle = await window.showSaveFilePicker({
         suggestedName: 'loans_data.json',
         types: [{
@@ -123,19 +134,36 @@ export function LoansProvider({ children }: { children: ReactNode }) {
           accept: { 'application/json': ['.json'] },
         }],
       });
+      console.log("File handle obtained:", handle);
       setFileHandle(handle);
       await saveData(INITIAL_DATA); // Initialize empty file
+      setIsFileOpen(true);
       toast({ title: "Ledger created", description: "You can now start tracking loans." });
     } catch (err) {
+      console.error("Create ledger error:", err);
       // User cancelled or error
       if ((err as Error).name !== 'AbortError') {
-        console.error(err);
+        toast({
+          title: "Action Failed",
+          description: (err as Error).message,
+          variant: "destructive"
+        });
       }
     }
   };
 
   const openLedger = async () => {
     try {
+      console.log("Attempting to open ledger...");
+      if (!('showOpenFilePicker' in window)) {
+        toast({
+          title: "Not Supported",
+          description: "Your browser does not support the File System Access API.",
+          variant: "destructive"
+        });
+        return;
+      }
+
       // @ts-ignore
       const [handle] = await window.showOpenFilePicker({
         types: [{
@@ -144,10 +172,17 @@ export function LoansProvider({ children }: { children: ReactNode }) {
         }],
         multiple: false,
       });
+      console.log("File handle obtained:", handle);
       setFileHandle(handle);
+      setIsFileOpen(true);
     } catch (err) {
+      console.error("Open ledger error:", err);
       if ((err as Error).name !== 'AbortError') {
-        console.error(err);
+        toast({
+          title: "Action Failed",
+          description: (err as Error).message,
+          variant: "destructive"
+        });
       }
     }
   };
